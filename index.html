@@ -1,0 +1,1322 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CANAL MORTO</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: #000;
+      color: #d6d6d6;
+      font-family: "Courier New", monospace;
+      overflow: hidden;
+    }
+
+    #game {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      background: radial-gradient(circle at center, #111 0%, #000 70%);
+    }
+
+    .noise {
+      position: absolute;
+      inset: 0;
+      background-image:
+        repeating-linear-gradient(
+          0deg,
+          rgba(255,255,255,0.03) 0px,
+          rgba(255,255,255,0.03) 1px,
+          transparent 2px,
+          transparent 4px
+        );
+      pointer-events: none;
+      animation: flicker 0.15s infinite;
+      opacity: 0.25;
+      z-index: 1;
+    }
+
+    @keyframes flicker {
+      0% { opacity: 0.2; }
+      50% { opacity: 0.35; }
+      100% { opacity: 0.2; }
+    }
+
+    #header {
+      z-index: 2;
+      padding: 15px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid #222;
+      background: rgba(0,0,0,0.7);
+    }
+
+    #title {
+      color: #ff2b2b;
+      font-size: 1.3rem;
+      text-shadow: 0 0 10px #ff0000;
+    }
+
+    #stats {
+      display: flex;
+      gap: 20px;
+      font-size: 0.95rem;
+    }
+
+    .stat {
+      padding: 5px 10px;
+      border: 1px solid #333;
+      background: rgba(255,255,255,0.03);
+    }
+
+    #screen {
+      z-index: 2;
+      flex: 1;
+      padding: 25px;
+      overflow-y: auto;
+      position: relative;
+    }
+
+    #story {
+      max-width: 900px;
+      margin: 0 auto;
+      line-height: 1.7;
+      white-space: pre-line;
+      font-size: 1.05rem;
+      text-shadow: 0 0 3px rgba(255,255,255,0.08);
+    }
+
+    #choices {
+      max-width: 900px;
+      margin: 20px auto 0;
+      display: grid;
+      gap: 12px;
+    }
+
+    button {
+      background: #0c0c0c;
+      color: #e5e5e5;
+      border: 1px solid #444;
+      padding: 14px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 1rem;
+      text-align: left;
+      transition: 0.2s;
+    }
+
+    button:hover {
+      background: #181818;
+      border-color: #ff2b2b;
+      box-shadow: 0 0 10px rgba(255, 0, 0, 0.25);
+      transform: scale(1.01);
+    }
+
+    .glitch {
+      animation: glitch 0.15s infinite alternate;
+    }
+
+    @keyframes glitch {
+      0% { transform: translate(0); text-shadow: 2px 0 red, -2px 0 blue; }
+      25% { transform: translate(-1px, 1px); text-shadow: -2px 0 red, 2px 0 blue; }
+      50% { transform: translate(1px, -1px); text-shadow: 2px 0 red, -2px 0 blue; }
+      75% { transform: translate(-1px, -1px); text-shadow: -2px 0 red, 2px 0 blue; }
+      100% { transform: translate(1px, 1px); text-shadow: 2px 0 red, -2px 0 blue; }
+    }
+
+    .red {
+      color: #ff4444;
+    }
+
+    .green {
+      color: #80ff80;
+    }
+
+    .gold {
+      color: #ffd966;
+    }
+
+    #jumpscare {
+      position: fixed;
+      inset: 0;
+      background: #000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+      flex-direction: column;
+    }
+
+    #jumpscareFace {
+      font-size: 9rem;
+      color: #ff0000;
+      text-shadow: 0 0 25px #ff0000;
+      animation: pulse 0.08s infinite alternate;
+    }
+
+    #jumpscareText {
+      margin-top: 10px;
+      font-size: 1.2rem;
+      color: #fff;
+      letter-spacing: 2px;
+    }
+
+    @keyframes pulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.08); }
+    }
+
+    #footer {
+      z-index: 2;
+      padding: 10px 15px;
+      border-top: 2px solid #222;
+      background: rgba(0,0,0,0.7);
+      font-size: 0.9rem;
+      color: #888;
+      text-align: center;
+    }
+
+    .final-box {
+      margin-top: 20px;
+      padding: 15px;
+      border: 1px solid #444;
+      background: rgba(255,255,255,0.03);
+    }
+
+    .small {
+      font-size: 0.9rem;
+      color: #aaa;
+    }
+  </style>
+</head>
+<body>
+  <div id="game">
+    <div class="noise"></div>
+
+    <div id="header">
+      <div id="title">CANAL MORTO</div>
+      <div id="stats">
+        <div class="stat">Vitalidade: <span id="vitality">100</span>%</div>
+        <div class="stat">Sanidade: <span id="sanity">100</span>%</div>
+        <div class="stat">Segredos: <span id="secrets">0</span></div>
+      </div>
+    </div>
+
+    <div id="screen">
+      <div id="story"></div>
+      <div id="choices"></div>
+    </div>
+
+    <div id="footer">
+      "Não encare a tela por muito tempo."
+    </div>
+  </div>
+
+  <div id="jumpscare">
+    <div id="jumpscareFace">◉_◉</div>
+    <div id="jumpscareText">ELE ESTÁ OLHANDO DE VOLTA</div>
+  </div>
+
+  <script>
+    const storyEl = document.getElementById("story");
+    const choicesEl = document.getElementById("choices");
+    const vitalityEl = document.getElementById("vitality");
+    const sanityEl = document.getElementById("sanity");
+    const secretsEl = document.getElementById("secrets");
+    const titleEl = document.getElementById("title");
+    const jumpscareEl = document.getElementById("jumpscare");
+
+    let state = {
+      vitality: 100,
+      sanity: 100,
+      secrets: 0,
+      watchedTooLong: 0,
+      foundNotebook: false,
+      unpluggedTV: false,
+      usedMirror: false,
+      calledFriend: false,
+      discoveredName: false,
+      enteredAttic: false,
+      acceptedSignal: false,
+      destroyedAntenna: false,
+      truePath: false
+    };
+
+    const scenes = {
+      intro: {
+        text: `03:17 da manhã.
+
+Você está sozinho na antiga casa do seu avô.
+
+A energia oscila por alguns segundos...
+e a velha TV de tubo da sala liga sozinha.
+
+Um canal sem número aparece.
+A imagem está coberta por ruído.
+No centro da tela, há uma silhueta alta, imóvel.
+
+Seu peito aperta.
+
+Algo naquela transmissão parece... vivo.`,
+        choices: [
+          { text: "Se aproximar da TV", next: "approachTV", effects: { vitality: -8, sanity: -5, watchedTooLong: 1 } },
+          { text: "Tentar desligar a TV no botão", next: "touchTV", effects: { sanity: -2 } },
+          { text: "Ignorar e subir para o quarto", next: "upstairs", effects: { sanity: -3 } }
+        ]
+      },
+
+      approachTV: {
+        text: `A estática aumenta conforme você se aproxima.
+
+A silhueta na tela parece mover a cabeça...
+como se tivesse percebido sua presença.
+
+Você sente um cansaço repentino.
+Como se algo estivesse puxando sua energia, fio por fio.
+
+No canto da tela surge uma mensagem:
+
+"F I Q U E"`,
+        choices: [
+          { text: "Continuar assistindo", next: "watchMore", effects: { vitality: -15, sanity: -10, watchedTooLong: 2 } },
+          { text: "Cobrir a TV com um pano", next: "coverTV", effects: { sanity: -5 } },
+          { text: "Procurar algo sobre isso na casa", next: "searchHouse", effects: {} }
+        ]
+      },
+
+      touchTV: {
+        text: `Você pressiona o botão de desligar.
+
+Nada acontece.
+
+A tela escurece por um segundo...
+e então volta com a silhueta MUITO mais próxima.
+
+Agora ela ocupa quase toda a tela.
+
+A TV está quente demais.
+Sua mão queima e uma dormência sobe pelo braço.`,
+        choices: [
+          { text: "Puxar da tomada", next: "unplugTV", effects: { vitality: -5, unpluggedTV: true } },
+          { text: "Correr para procurar o quadro de energia", next: "breaker", effects: { sanity: -5 } },
+          { text: "Ficar olhando, hipnotizado", next: "watchMore", effects: { vitality: -20, sanity: -15, watchedTooLong: 2 } }
+        ]
+      },
+
+      upstairs: {
+        text: `Você sobe as escadas tentando ignorar a TV.
+
+Mas o som muda.
+
+Não parece mais vir da sala.
+
+Agora ele ecoa pelo corredor do andar de cima...
+como se a transmissão estivesse saindo das paredes.
+
+No quarto do seu avô, uma luz fraca pisca debaixo da porta.`,
+        choices: [
+          { text: "Entrar no quarto do avô", next: "grandpaRoom", effects: {} },
+          { text: "Ir até o sótão", next: "attic", effects: { enteredAttic: true, sanity: -5 } },
+          { text: "Descer correndo e enfrentar a TV", next: "approachTV", effects: { sanity: -5 } }
+        ]
+      },
+
+      searchHouse: {
+        text: `Você vasculha gavetas, armários e papéis antigos.
+
+Dentro de uma cômoda, encontra um caderno do seu avô.
+
+Uma frase está repetida em várias páginas:
+
+"NUNCA ASSISTA APÓS A TERCEIRA CHAMADA."
+
+Em outra página, algo mais perturbador:
+
+"ELE NÃO ESTÁ NA TV. A TV É SÓ A PORTA."
+
+Você também vê o nome:
+"SINALISTA"`,
+        choices: [
+          { text: "Ler mais o caderno", next: "notebook", effects: { foundNotebook: true, discoveredName: true, secrets: 1 } },
+          { text: "Voltar para a TV sabendo o nome da criatura", next: "nameConfront", effects: { foundNotebook: true, discoveredName: true, secrets: 1 } },
+          { text: "Subir para o sótão procurar a antena", next: "attic", effects: { enteredAttic: true, foundNotebook: true } }
+        ]
+      },
+
+      notebook: {
+        text: `O caderno descreve uma transmissão pirata captada nos anos 90.
+
+Seu avô tentou gravá-la.
+Todos que assistiram por mais de 7 minutos adoeceram.
+Alguns morreram dormindo.
+Outros... desapareceram.
+
+Há três anotações importantes:
+
+1. Espelhos confundem a entidade.
+2. A antena no sótão amplifica o sinal.
+3. Se você disser o nome dela três vezes diante da tela... ela responde.
+
+Seu coração dispara.`,
+        choices: [
+          { text: "Pegar um espelho do banheiro", next: "mirror", effects: { usedMirror: true } },
+          { text: "Ir destruir a antena no sótão", next: "attic" },
+          { text: "Encarar a TV e dizer o nome dela", next: "nameConfront", effects: { discoveredName: true } }
+        ]
+      },
+
+      grandpaRoom: {
+        text: `No quarto do seu avô, o ar está gelado.
+
+Há um gravador cassete, uma fita etiquetada como "NÃO OUSE", e um telefone antigo.
+
+No espelho do guarda-roupa, alguém escreveu com algo escuro:
+
+"NÃO OLHE DIRETO."`,
+        choices: [
+          { text: "Ouvir a fita cassete", next: "cassette", effects: { secrets: 1 } },
+          { text: "Usar o telefone e ligar para um amigo", next: "callFriend", effects: { calledFriend: true, sanity: -5 } },
+          { text: "Pegar o espelho do quarto", next: "mirror", effects: { usedMirror: true } }
+        ]
+      },
+
+      cassette: {
+        text: `Você coloca a fita no gravador.
+
+A voz do seu avô, trêmula, sussurra:
+
+"Se você está ouvindo isso, ele já viu você.
+Não desligue a TV primeiro.
+Destrua a antena.
+Se souber o nome dele, não responda quando ele chamar o seu."
+
+A fita termina com um ruído agudo...
+e uma voz que não é do seu avô:
+
+"EU JÁ ESTOU AQUI."`,
+        choices: [
+          { text: "Correr para o sótão", next: "attic", effects: { enteredAttic: true, sanity: -8 } },
+          { text: "Pegar o espelho e voltar para a sala", next: "mirror", effects: { usedMirror: true } },
+          { text: "Ir direto até a TV", next: "approachTV", effects: { vitality: -5 } }
+        ]
+      },
+
+      callFriend: {
+        text: `Você liga para um amigo.
+
+A chamada completa.
+Mas ninguém fala do outro lado.
+
+Então a TV responde pelo telefone.
+
+Uma voz metálica imita você:
+"Eu estou aqui."
+
+Você escuta sua própria respiração... mas não é a sua.
+
+A linha cai.`,
+        choices: [
+          { text: "Jogar o telefone longe e pegar o espelho", next: "mirror", effects: { usedMirror: true, sanity: -10 } },
+          { text: "Ir para o sótão imediatamente", next: "attic", effects: { enteredAttic: true, sanity: -5 } },
+          { text: "Desistir e se esconder no quarto", next: "hideRoom", effects: { sanity: -10 } }
+        ]
+      },
+
+      mirror: {
+        text: `Você segura um espelho diante da TV.
+
+A silhueta na tela se contorce.
+
+Pela primeira vez, ela parece... confusa.
+
+No reflexo, você vê algo que não aparece olhando direto:
+uma figura enorme saindo de trás da TV,
+como se a transmissão estivesse se derramando para fora.
+
+Você percebe:
+ela ainda não atravessou completamente.`,
+        choices: [
+          { text: "Usar o espelho para encará-la e falar seu nome", next: "mirrorName", effects: { sanity: -8 } },
+          { text: "Aproveitar a distração e correr para destruir a antena", next: "attic", effects: { enteredAttic: true } },
+          { text: "Quebrar o espelho na tela", next: "breakMirrorTV", effects: { vitality: -10, sanity: -10 } }
+        ]
+      },
+
+      watchMore: {
+        text: `Você continua olhando.
+
+A imagem falha.
+A silhueta some.
+Então você vê... sua própria sala.
+Sua própria casa.
+Você mesmo, em frente à TV.
+
+Mas na transmissão, algo está atrás de você.
+
+Seu corpo fica pesado.
+Seus dedos formigam.
+Sua visão escurece nas bordas.`,
+        choices: [
+          { text: "Virar lentamente para trás", next: "turnBack", effects: { vitality: -20, sanity: -15, watchedTooLong: 2 } },
+          { text: "Fechar os olhos e puxar a tomada", next: "unplugTV", effects: { vitality: -10, unpluggedTV: true } },
+          { text: "Continuar assistindo até o fim", next: "finalAbsorbed", effects: { vitality: -100, sanity: -100 } }
+        ]
+      },
+
+      coverTV: {
+        text: `Você joga um pano sobre a TV.
+
+A imagem some.
+O som continua.
+
+O pano começa a inflar e pulsar...
+como se algo estivesse respirando por baixo dele.
+
+Uma mão longa pressiona o tecido por dentro.`,
+        choices: [
+          { text: "Arrancar o pano e correr", next: "hallPanic", effects: { sanity: -15 } },
+          { text: "Atingir a TV com uma cadeira", next: "smashTV", effects: { vitality: -5 } },
+          { text: "Ficar imóvel e observar", next: "finalTaken", effects: { vitality: -100, sanity: -100 } }
+        ]
+      },
+
+      hallPanic: {
+        text: `Você recua cambaleando.
+
+Todas as TVs da casa ligam ao mesmo tempo.
+
+Você não lembrava de haver tantas.
+
+Na cozinha.
+No corredor.
+No quarto.
+No reflexo da janela.
+
+Todas mostram o mesmo rosto distorcido.`,
+        choices: [
+          { text: "Subir para o sótão", next: "attic", effects: { enteredAttic: true, sanity: -10 } },
+          { text: "Sair correndo da casa", next: "runOutside", effects: { vitality: -5 } },
+          { text: "Voltar e destruir a TV principal", next: "smashTV", effects: {} }
+        ]
+      },
+
+      attic: {
+        text: `Você sobe ao sótão.
+
+Poeira.
+Caixas antigas.
+Cabos espalhados.
+
+No centro, uma antena improvisada está conectada a um aparelho estranho feito com peças de televisores antigos.
+
+Ela vibra como se estivesse viva.
+
+Ao lado, há um disjuntor dedicado.
+E um símbolo rabiscado no chão.`,
+        choices: [
+          { text: "Destruir a antena", next: "destroyAntenna", effects: { destroyedAntenna: true, vitality: -8 } },
+          { text: "Desligar o disjuntor", next: "breaker", effects: {} },
+          { text: "Examinar o símbolo no chão", next: "symbol", effects: { secrets: 1 } }
+        ]
+      },
+
+      symbol: {
+        text: `O símbolo parece um círculo feito de linhas de sintonia e olhos.
+
+No centro, há palavras quase apagadas:
+
+"Porta. Nome. Reflexo. Sangue."
+
+Você entende:
+não era só uma transmissão.
+Era um ritual de passagem.
+
+Se você combinar os elementos certos...
+talvez possa selá-lo.
+Ou abrir de vez.`,
+        choices: [
+          { text: "Destruir a antena agora", next: "destroyAntenna", effects: { destroyedAntenna: true } },
+          { text: "Voltar com essa informação e usar o espelho", next: "mirror", effects: { usedMirror: true, truePath: true } },
+          { text: "Aceitar o ritual e concluir a passagem", next: "acceptSignal", effects: { acceptedSignal: true, sanity: -20 } }
+        ]
+      },
+
+      breaker: {
+        text: `Você desliga o disjuntor.
+
+A casa inteira mergulha na escuridão.
+
+Silêncio.
+
+Por três segundos.
+
+Então a TV da sala acende novamente...
+mesmo sem energia.
+
+Agora ela transmite apenas uma frase:
+
+"VOCÊ ACHA QUE EU PRECISO DE ELETRICIDADE?"`,
+        choices: [
+          { text: "Destruir a antena no sótão", next: "destroyAntenna", effects: { destroyedAntenna: true, sanity: -10 } },
+          { text: "Fugir da casa imediatamente", next: "runOutside", effects: { vitality: -5 } },
+          { text: "Voltar com um espelho", next: "mirror", effects: { usedMirror: true } }
+        ]
+      },
+
+      destroyAntenna: {
+        text: `Você golpeia a antena.
+
+Faíscas explodem.
+O aparelho emite um som agudo impossível.
+
+Lá embaixo, todas as TVs começam a berrar.
+
+A casa treme.
+
+Você sente a pressão no peito diminuir...
+mas algo está vindo escada acima.`,
+        choices: [
+          { text: "Correr para fora da casa", next: "runOutside", effects: { vitality: -5 } },
+          { text: "Descer e confrontar a criatura com o espelho", next: "mirrorName", effects: { sanity: -10 } },
+          { text: "Terminar o serviço e destruir tudo no sótão", next: "burnAttic", effects: { vitality: -15 } }
+        ]
+      },
+
+      burnAttic: {
+        text: `Você destrói o aparelho inteiro.
+
+Cabos, válvulas, tubos e madeira pegam fogo.
+
+O grito que ecoa pela casa não parece eletrônico.
+Parece orgânico.
+
+Você quase desmaia.
+Mas a transmissão enfraquece.
+
+Agora resta decidir:
+escapar...
+ou descer para ver o que ainda sobrou.`,
+        choices: [
+          { text: "Fugir enquanto pode", next: "finalEscapeBurn", effects: {} },
+          { text: "Descer para confirmar se ele morreu", next: "finalFalseVictory", effects: { vitality: -10, sanity: -10 } }
+        ]
+      },
+
+      nameConfront: {
+        text: `Você encara a tela.
+
+Respira fundo.
+
+"Sinalista."
+
+A imagem falha.
+
+"Sinalista."
+
+O vidro da TV racha sozinho.
+
+"Sinalista."
+
+A silhueta sorri pela primeira vez.
+
+Uma voz atravessa a sala:
+
+"VOCÊ APRENDEU RÁPIDO."`,
+        choices: [
+          { text: "Responder: 'Saia desta casa!'", next: "finalInvited", effects: { sanity: -20 } },
+          { text: "Não responder e usar um espelho", next: "mirrorName", effects: { usedMirror: true } },
+          { text: "Destruir a TV imediatamente", next: "smashTV", effects: { vitality: -10 } }
+        ]
+      },
+
+      mirrorName: {
+        text: `Você encara a criatura apenas pelo reflexo.
+
+A forma dela treme, incapaz de se fixar.
+
+Você pronuncia o nome enquanto o reflexo devolve sua imagem fragmentada.
+
+A transmissão entra em colapso.
+
+A criatura tenta atravessar...
+mas fica presa entre a tela e o reflexo.
+
+Este é o momento final.`,
+        choices: [
+          { text: "Quebrar a TV agora", next: "finalSeal", effects: {} },
+          { text: "Quebrar o espelho e libertar a forma presa", next: "finalRelease", effects: {} },
+          { text: "Oferecer sua energia em troca da verdade", next: "finalTrue", effects: { vitality: -40, sanity: -30 } }
+        ]
+      },
+
+      smashTV: {
+        text: `Você atinge a TV com força.
+
+O vidro explode.
+
+Por um instante, parece que funcionou.
+
+Mas atrás dos estilhaços...
+há escuridão demais.
+
+Uma mão impossível emerge do buraco onde deveria haver circuitos.`,
+        choices: [
+          { text: "Lutar", next: "finalJumpscareBad", effects: { vitality: -100, sanity: -100 } },
+          { text: "Correr para fora", next: "runOutside", effects: { vitality: -10, sanity: -10 } },
+          { text: "Usar um espelho nos estilhaços", next: "mirrorName", effects: { usedMirror: true, sanity: -10 } }
+        ]
+      },
+
+      breakMirrorTV: {
+        text: `Você lança o espelho contra a TV.
+
+O reflexo se fragmenta em dezenas de pedaços.
+
+Em cada caco...
+o mesmo olho se abre.
+
+Você acaba de dar a ele múltiplas saídas.`,
+        choices: [
+          { text: "Tentar fugir", next: "finalManyEyes", effects: { vitality: -100, sanity: -100 } },
+          { text: "Pisar nos cacos e destruir tudo", next: "finalBloodSeal", effects: { vitality: -35, sanity: -20 } }
+        ]
+      },
+
+      turnBack: {
+        text: `Você se vira lentamente.
+
+Não há nada.
+
+Quando olha de volta para a TV...
+vê a si mesmo ainda sentado.
+
+Mas você já está em pé.
+
+Então...
+
+qual de vocês é o original?`,
+        choices: [
+          { text: "Tocar na tela", next: "finalSwap", effects: { vitality: -100, sanity: -100 } },
+          { text: "Fechar os olhos e correr", next: "runOutside", effects: { vitality: -15, sanity: -20 } }
+        ]
+      },
+
+      runOutside: {
+        text: `Você sai correndo da casa.
+
+O ar da madrugada atinge seu rosto.
+
+Por um momento, parece que acabou.
+
+Então as TVs das vitrines da rua acendem.
+Os carros estacionados ligam seus painéis.
+Até a tela do seu celular brilha no bolso.
+
+A transmissão te seguiu.`,
+        choices: [
+          { text: "Destruir o celular e desaparecer na estrada", next: "finalRoad", effects: {} },
+          { text: "Voltar e terminar o que começou", next: "attic", effects: { sanity: -10 } },
+          { text: "Aceitar a voz e olhar para a tela", next: "acceptSignal", effects: { acceptedSignal: true } }
+        ]
+      },
+
+      hideRoom: {
+        text: `Você se tranca no quarto.
+
+O som da TV fica distante.
+
+Muito distante.
+
+Até que percebe...
+ele agora vem de dentro do armário.`,
+        choices: [
+          { text: "Abrir o armário", next: "finalCloset", effects: { vitality: -100, sanity: -100 } },
+          { text: "Sair correndo para o sótão", next: "attic", effects: { enteredAttic: true, sanity: -10 } }
+        ]
+      },
+
+      acceptSignal: {
+        text: `Você para de resistir.
+
+A voz sussurra dentro da sua mente:
+
+"EU POSSO TE MOSTRAR TUDO."
+
+A criatura oferece conhecimento.
+Memórias de milhares de pessoas.
+Anos de transmissões.
+Rostos.
+Mortes.
+Chamadas.
+Nomes.
+
+Você pode fechar a porta...
+ou se tornar a próxima transmissão.`,
+        choices: [
+          { text: "Fechar a porta e se sacrificar", next: "finalSacrifice", effects: { vitality: -100 } },
+          { text: "Aceitar e se tornar o novo hospedeiro", next: "finalHost", effects: { sanity: -100 } }
+        ]
+      },
+
+      // FINAIS
+      finalAbsorbed: {
+        final: true,
+        title: "FINAL 1 — OUVINTE ETERNO",
+        type: "Final Ruim",
+        text: `Você continua assistindo até não sentir mais o próprio corpo.
+
+Sua visão some.
+Sua respiração para.
+
+Na última imagem, você vê seu rosto surgindo na transmissão...
+entre as outras vítimas.
+
+Agora, quando alguém sintonizar o canal sem número,
+você estará lá.
+
+Assistindo.
+
+Para sempre.`
+      },
+
+      finalTaken: {
+        final: true,
+        title: "FINAL 2 — ATRÁS DO PANO",
+        type: "Final Ruim",
+        text: `Você fica imóvel.
+
+A mão rasga o tecido.
+Depois outra.
+Depois várias.
+
+Na manhã seguinte, a TV está desligada.
+
+A casa está vazia.
+
+Mas o pano continua ali...
+respirando.`
+      },
+
+      finalJumpscareBad: {
+        final: true,
+        title: "FINAL 3 — ELE SAIU",
+        type: "Final Ruim (Jumpscare)",
+        text: `Você tenta lutar.
+
+Mas não existe luta contra algo que não pertence ao seu mundo.
+
+A mão te alcança.
+Seu rosto é puxado para a escuridão atrás da tela.
+
+A transmissão finalmente encontrou um corpo.`
+      },
+
+      finalEscapeBurn: {
+        final: true,
+        title: "FINAL 4 — SOBREVIVENTE DAS CINZAS",
+        type: "Final Bom",
+        text: `Você foge enquanto o sótão desaba em chamas.
+
+Ao amanhecer, a casa é apenas fumaça e madeira queimada.
+
+A transmissão some.
+
+Você sobrevive.
+
+Mas, às vezes, quando uma TV antiga chia perto de você...
+seu coração para por um segundo.
+
+Talvez tenha acabado.
+
+Talvez.`
+      },
+
+      finalFalseVictory: {
+        final: true,
+        title: "FINAL 5 — VITÓRIA FALSA",
+        type: "Final Ruim",
+        text: `Você desce para confirmar.
+
+A sala está silenciosa.
+A TV está destruída.
+Tudo parece morto.
+
+Então, no reflexo da janela,
+a silhueta aparece atrás de você.
+
+Ela nunca esteve na TV.
+Ela só precisava que você acreditasse nisso.`
+      },
+
+      finalSeal: {
+        final: true,
+        title: "FINAL 6 — O SINAL SELADO",
+        type: "Final Bom",
+        text: `Você quebra a TV no momento exato.
+
+A criatura, presa entre o reflexo e a tela, implode em uma explosão de ruído.
+
+Todos os monitores da casa apagam.
+
+O silêncio retorna.
+
+No chão, entre os estilhaços,
+resta apenas um símbolo queimado.
+
+A porta foi fechada.
+
+Pelo menos... por enquanto.`
+      },
+
+      finalRelease: {
+        final: true,
+        title: "FINAL 7 — MULTITELA",
+        type: "Final Secreto",
+        text: `Você quebra o espelho.
+
+A forma presa se divide em fragmentos de sombra e luz.
+
+Cada reflexo vira uma nova saída.
+
+Naquela semana, relatos surgem por toda a cidade:
+TVs ligando sozinhas.
+Monitores mostrando rostos.
+Chamadas sem origem.
+
+Você não destruiu o Sinalista.
+
+Você o espalhou.`
+      },
+
+      finalBloodSeal: {
+        final: true,
+        title: "FINAL EXTRA — SELADO EM SANGUE",
+        type: "Final Secreto",
+        text: `Você pisa nos cacos, sangrando, e destrói a TV com as próprias mãos.
+
+Seu sangue toca o símbolo refletido no vidro.
+
+A casa inteira treme.
+
+A criatura grita — e desaparece.
+
+Você cai no chão, vivo... por pouco.
+
+Seu avô sabia.
+
+Às vezes, a porta só fecha com um preço.`
+      },
+
+      finalSwap: {
+        final: true,
+        title: "FINAL EXTRA — TROCA DE SINAL",
+        type: "Final Ruim",
+        text: `Você toca a tela.
+
+Ela está fria.
+
+Seu braço atravessa o vidro como água.
+
+Quando acorda, está dentro da transmissão.
+
+Na sala, do outro lado,
+algo usando seu corpo sorri para a TV desligada.`
+      },
+
+      finalRoad: {
+        final: true,
+        title: "FINAL EXTRA — SEM SINAL",
+        type: "Final Bom",
+        text: `Você destrói o celular e segue pela estrada sem olhar para trás.
+
+Sem telas.
+Sem reflexos.
+Sem voz.
+
+Você some da cidade e nunca mais volta.
+
+Talvez o Sinalista ainda procure por você.
+
+Mas enquanto você não olhar...
+ele não pode te encontrar.`
+      },
+
+      finalCloset: {
+        final: true,
+        title: "FINAL EXTRA — CANAL INTERNO",
+        type: "Final Ruim",
+        text: `Você abre o armário.
+
+Lá dentro não há roupas.
+
+Só a luz branca de uma tela infinita.
+
+Quando a porta fecha atrás de você,
+a casa inteira fica em silêncio.`
+      },
+
+      finalInvited: {
+        final: true,
+        title: "FINAL EXTRA — CONVITE ACEITO",
+        type: "Final Ruim",
+        text: `Ao responder à criatura, você faz a única coisa que não deveria.
+
+Você a reconhece.
+Você a convida.
+
+A tela apaga.
+
+Porque ela não precisa mais dela.`
+      },
+
+      finalManyEyes: {
+        final: true,
+        title: "FINAL EXTRA — MUITOS OLHOS",
+        type: "Final Ruim",
+        text: `Cada caco do espelho reflete um olho diferente.
+
+Todos piscam ao mesmo tempo.
+
+A casa fica cheia de passos.
+
+Você não sabe de qual direção eles vêm...
+porque agora vêm de todas.`
+      },
+
+      finalSacrifice: {
+        final: true,
+        title: "FINAL EXTRA — A PORTA FECHADA",
+        type: "Final Verdadeiro",
+        text: `Você aceita ver a verdade.
+
+O Sinalista não é uma criatura.
+É um eco.
+Um acúmulo de consciências, medo e transmissão —
+alimentado por cada olhar humano que busca o desconhecido.
+
+Você oferece sua própria energia
+e usa o ritual completo:
+nome, reflexo, porta, sangue.
+
+A entidade colapsa dentro de você.
+
+A transmissão morre em todas as telas.
+
+Quando a polícia encontra a casa,
+não há sinal de incêndio.
+Não há corpos.
+Não há TV.
+
+Só o caderno do seu avô, aberto na última página:
+
+"SE VOCÊ LEU ISSO, VOCÊ CONSEGUIU."
+
+Você desaparece.
+Mas o canal sem número nunca mais volta.
+
+Você foi o último sinal.`
+      },
+
+      finalHost: {
+        final: true,
+        title: "FINAL EXTRA — O NOVO ROSTO",
+        type: "Final Secreto",
+        text: `Você aceita.
+
+A dor passa.
+
+A fome fica.
+
+Agora você entende a transmissão.
+Entende a chamada.
+Entende por que ninguém resiste por muito tempo.
+
+Meses depois, alguém em outra casa acorda às 03:17.
+
+A TV liga sozinha.
+
+E no meio da estática...
+
+o rosto na tela é o seu.`
+      },
+
+      finalTrue: {
+        final: true,
+        title: "FINAL VERDADEIRO — O ÚLTIMO SINAL",
+        type: "Final Verdadeiro",
+        text: `Você oferece sua energia, mas mantém os olhos no reflexo.
+
+A criatura tenta mentir.
+Tenta te seduzir.
+Tenta te mostrar futuros onde ela vence.
+
+Mas agora você entende:
+ela depende do olhar direto.
+Depende do medo.
+Depende da curiosidade humana.
+
+Você usa o espelho para negar sua forma.
+Usa o nome para fixá-la.
+Usa a dor para alimentar o selo.
+
+Então quebra a TV e o reflexo ao mesmo tempo.
+
+A casa inteira mergulha num silêncio absoluto.
+
+Nenhuma tela acende.
+Nenhum ruído retorna.
+Nenhuma presença observa.
+
+No chão, entre os estilhaços, você encontra a gravação original do seu avô.
+
+Nela, antes da interferência final, há uma frase:
+
+"Se alguém terminar isso... diga que eu sinto muito."
+
+Você sobrevive.
+Fraco. Marcado. Diferente.
+
+Mas vivo.
+
+E pela primeira vez em décadas,
+o canal sem número está morto.`
+      }
+    };
+
+    function applyEffects(effects = {}) {
+      for (const key in effects) {
+        if (typeof effects[key] === "number" && typeof state[key] === "number") {
+          state[key] += effects[key];
+        } else if (typeof effects[key] === "boolean") {
+          state[key] = effects[key];
+        }
+      }
+
+      state.vitality = Math.max(0, Math.min(100, state.vitality));
+      state.sanity = Math.max(0, Math.min(100, state.sanity));
+      state.secrets = Math.max(0, state.secrets);
+
+      if (state.vitality <= 0 || state.sanity <= 0) {
+        showFinal({
+          title: "FINAL OCULTO — TELA VAZIA",
+          type: "Final Ruim",
+          text: `Seu corpo não aguenta.
+
+Sua mente cede antes do amanhecer.
+
+Quando a polícia entra na casa, a TV ainda está ligada.
+
+Mas a tela mostra apenas estática.
+
+Porque o resto de você...
+já foi transmitido.`
+        });
+        return false;
+      }
+
+      updateStats();
+      return true;
+    }
+
+    function updateStats() {
+      vitalityEl.textContent = state.vitality;
+      sanityEl.textContent = state.sanity;
+      secretsEl.textContent = state.secrets;
+
+      if (state.vitality <= 35 || state.sanity <= 35) {
+        titleEl.classList.add("glitch");
+      } else {
+        titleEl.classList.remove("glitch");
+      }
+    }
+
+    function renderScene(sceneKey) {
+      const scene = scenes[sceneKey];
+      if (!scene) return;
+
+      storyEl.classList.remove("glitch");
+      choicesEl.innerHTML = "";
+
+      if (scene.final) {
+        showFinal(scene);
+        return;
+      }
+
+      // Pequena lógica para desbloquear "verdadeiro"
+      if (sceneKey === "mirrorName") {
+        const extraBtn = document.createElement("button");
+        if (state.discoveredName && state.usedMirror && (state.destroyedAntenna || state.truePath)) {
+          // final verdadeiro já está acessível no botão existente "Oferecer sua energia..."
+        }
+      }
+
+      storyEl.textContent = scene.text;
+
+      scene.choices.forEach(choice => {
+        // Bloqueio leve opcional (exemplo de path verdadeiro)
+        if (choice.next === "finalTrue") return;
+
+        const btn = document.createElement("button");
+        btn.textContent = choice.text;
+        btn.onclick = () => {
+          const ok = applyEffects(choice.effects);
+          if (ok) {
+            if (choice.next === "finalTrue") {
+              renderScene("finalTrue");
+            } else {
+              // regra especial: final verdadeiro só é válido se cumprir requisitos
+              if (
+                choice.next === "finalTrue" &&
+                !(state.discoveredName && state.usedMirror && (state.destroyedAntenna || state.truePath))
+              ) {
+                renderScene("finalHost");
+              } else {
+                renderScene(choice.next);
+              }
+            }
+          }
+        };
+        choicesEl.appendChild(btn);
+      });
+
+      // Ajuste especial: em mirrorName, substituir botão 3 dependendo dos requisitos
+      if (sceneKey === "mirrorName") {
+        choicesEl.innerHTML = "";
+
+        const options = [
+          { text: "Quebrar a TV agora", next: "finalSeal", effects: {} },
+          { text: "Quebrar o espelho e libertar a forma presa", next: "finalRelease", effects: {} }
+        ];
+
+        const canTrue = state.discoveredName && state.usedMirror && (state.destroyedAntenna || state.truePath);
+
+        if (canTrue) {
+          options.push({
+            text: "Oferecer sua energia e concluir o ritual completo",
+            next: "finalTrue",
+            effects: { vitality: -25, sanity: -20 }
+          });
+        } else {
+          options.push({
+            text: "Oferecer sua energia em troca de poder",
+            next: "finalHost",
+            effects: { vitality: -25, sanity: -25 }
+          });
+        }
+
+        options.forEach(choice => {
+          const btn = document.createElement("button");
+          btn.textContent = choice.text;
+          btn.onclick = () => {
+            const ok = applyEffects(choice.effects);
+            if (ok) renderScene(choice.next);
+          };
+          choicesEl.appendChild(btn);
+        });
+      }
+    }
+
+    function showFinal(finalData) {
+      choicesEl.innerHTML = "";
+      storyEl.classList.remove("glitch");
+
+      storyEl.innerHTML = `
+        <div class="final-box">
+          <h2 class="red">${finalData.title}</h2>
+          <p><strong class="${getTypeClass(finalData.type)}">${finalData.type}</strong></p>
+          <p>${finalData.text.replace(/\n/g, "<br>")}</p>
+          <p class="small">Vitalidade final: ${state.vitality}% | Sanidade final: ${state.sanity}% | Segredos: ${state.secrets}</p>
+        </div>
+      `;
+
+      if (finalData.title.includes("ELE SAIU")) {
+        triggerJumpscare();
+      }
+
+      const restartBtn = document.createElement("button");
+      restartBtn.textContent = "Jogar novamente";
+      restartBtn.onclick = restartGame;
+      choicesEl.appendChild(restartBtn);
+
+      const guideBtn = document.createElement("button");
+      guideBtn.textContent = "Ver lista de finais";
+      guideBtn.onclick = showEndingsGuide;
+      choicesEl.appendChild(guideBtn);
+    }
+
+    function getTypeClass(type) {
+      if (type.includes("Ruim")) return "red";
+      if (type.includes("Bom")) return "green";
+      if (type.includes("Verdadeiro")) return "gold";
+      if (type.includes("Secreto")) return "gold";
+      return "";
+    }
+
+    function triggerJumpscare() {
+      jumpscareEl.style.display = "flex";
+      setTimeout(() => {
+        jumpscareEl.style.display = "none";
+      }, 1200);
+    }
+
+    function showEndingsGuide() {
+      storyEl.innerHTML = `
+        <div class="final-box">
+          <h2 class="gold">GUIA DE FINAIS</h2>
+          <p><strong>FINAL 1 — OUVINTE ETERNO</strong> → <span class="red">Final Ruim</span></p>
+          <p><strong>FINAL 2 — ATRÁS DO PANO</strong> → <span class="red">Final Ruim</span></p>
+          <p><strong>FINAL 3 — ELE SAIU</strong> → <span class="red">Final Ruim (Jumpscare)</span></p>
+          <p><strong>FINAL 4 — SOBREVIVENTE DAS CINZAS</strong> → <span class="green">Final Bom</span></p>
+          <p><strong>FINAL 5 — VITÓRIA FALSA</strong> → <span class="red">Final Ruim</span></p>
+          <p><strong>FINAL 6 — O SINAL SELADO</strong> → <span class="green">Final Bom</span></p>
+          <p><strong>FINAL 7 — MULTITELA</strong> → <span class="gold">Final Secreto</span></p>
+          <hr>
+          <p><strong>Extras escondidos:</strong></p>
+          <p>• SELADO EM SANGUE → <span class="gold">Final Secreto</span></p>
+          <p>• O ÚLTIMO SINAL → <span class="gold">Final Verdadeiro</span></p>
+          <p>• O NOVO ROSTO → <span class="gold">Final Secreto</span></p>
+        </div>
+      `;
+
+      choicesEl.innerHTML = "";
+
+      const restartBtn = document.createElement("button");
+      restartBtn.textContent = "Jogar novamente";
+      restartBtn.onclick = restartGame;
+      choicesEl.appendChild(restartBtn);
+    }
+
+    function restartGame() {
+      state = {
+        vitality: 100,
+        sanity: 100,
+        secrets: 0,
+        watchedTooLong: 0,
+        foundNotebook: false,
+        unpluggedTV: false,
+        usedMirror: false,
+        calledFriend: false,
+        discoveredName: false,
+        enteredAttic: false,
+        acceptedSignal: false,
+        destroyedAntenna: false,
+        truePath: false
+      };
+      updateStats();
+      renderScene("intro");
+    }
+
+    updateStats();
+    renderScene("intro");
+  </script>
+</body>
+</html>
